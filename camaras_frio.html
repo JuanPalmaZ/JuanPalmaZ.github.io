@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Monitoreo Cámaras de Frío</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">🟢 Packing Control</a>
+            <div class="navbar-nav me-auto">
+                <a class="nav-link" href="recepcion.html">Recepción</a>
+                <a class="nav-link" href="clasificacion_packing.html">Clasificación e IoT</a>
+                <a class="nav-link active" href="camaras_frio.html">Cámaras de Frío</a>
+                <a class="nav-link" href="dashboard.html">Dashboard / Trazabilidad</a>
+                <a class="nav-link active" href="pagos.html">Liquidación de Pagos</a>
+            </div>
+            <span class="navbar-text text-warning me-3">Perfil: <strong id="current-role"></strong></span>
+            <a href="index.html" class="btn btn-danger btn-sm">Salir</a>
+        </div>
+    </nav>
+
+    <div class="container text-center">
+        <h2 class="mb-4">RF-05: Monitoreo IoT Cámaras de Frío</h2>
+        <p class="text-muted">Rango Crítico Permitido: <strong>10°C a 15°C</strong> (Simulación de actualización automática cada 3 segundos)</p>
+
+        <div class="row justify-content-center g-4 mt-3">
+            <div class="col-md-5">
+                <div class="card p-4 shadow bg-dark text-white">
+                    <h3>Cámara N° 1</h3>
+                    <div class="my-3 text-start">
+                        <label class="form-label text-info small fw-bold">Seleccionar Lote Guardado Histórico:</label>
+                        <select id="select-camara1" class="form-select form-select-sm bg-secondary text-white border-0" onchange="cambiarLoteCamara(1)"></select>
+                    </div>
+                    <hr>
+                    <h1 id="temp-camara1" class="display-2 text-info">12.5 °C</h1>
+                    <div class="mb-3"><span id="status-camara1" class="badge bg-success">ESTABLE</span></div>
+                    
+                    <table class="table table-dark table-sm table-striped text-start mb-0" style="font-size: 0.9rem;">
+                        <tbody>
+                            <tr><td><strong>Fruta:</strong></td><td><span id="fruta-c1">-</span></td></tr>
+                            <tr><td><strong>Estado:</strong></td><td><span id="estado-c1" class="badge bg-secondary">-</span></td></tr>
+                            <tr><td><strong>Calidad:</strong></td><td><span id="calidad-c1">-</span></td></tr>
+                            <tr><td><strong>Detalle Inventario:</strong></td><td><div id="cantidad-c1">-</div></td></tr>
+                            <tr><td><strong>Humedad IoT:</strong></td><td id="hum-camara1">92 %</td></tr>
+                            <tr><td><strong>Estadía:</strong></td><td><span id="estadia-c1">-</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="col-md-5">
+                <div class="card p-4 shadow bg-dark text-white">
+                    <h3>Cámara N° 2</h3>
+                    <div class="my-3 text-start">
+                        <label class="form-label text-info small fw-bold">Seleccionar Lote Guardado Histórico:</label>
+                        <select id="select-camara2" class="form-select form-select-sm bg-secondary text-white border-0" onchange="cambiarLoteCamara(2)"></select>
+                    </div>
+                    <hr>
+                    <h1 id="temp-camara2" class="display-2 text-info">11.1 °C</h1>
+                    <div class="mb-3"><span id="status-camara2" class="badge bg-success">ESTABLE</span></div>
+                    
+                    <table class="table table-dark table-sm table-striped text-start mb-0" style="font-size: 0.9rem;">
+                        <tbody>
+                            <tr><td><strong>Fruta:</strong></td><td><span id="fruta-c2">-</span></td></tr>
+                            <tr><td><strong>Estado:</strong></td><td><span id="estado-c2" class="badge bg-secondary">-</span></td></tr>
+                            <tr><td><strong>Calidad:</strong></td><td><span id="calidad-c2">-</span></td></tr>
+                            <tr><td><strong>Detalle Inventario:</strong></td><td><div id="cantidad-c2">-</div></td></tr>
+                            <tr><td><strong>Humedad IoT:</strong></td><td id="hum-camara2">89 %</td></tr>
+                            <tr><td><strong>Estadía:</strong></td><td><span id="estadia-c2">-</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('current-role').innerText = localStorage.getItem('perfilUsuario') || 'No definido';
+
+        function inicializarCamaras() {
+            let lotes = JSON.parse(localStorage.getItem('lotes')) || [];
+            let select1 = document.getElementById('select-camara1');
+            let select2 = document.getElementById('select-camara2');
+            
+            let opciones = '<option value="">-- Habitación Vacía (Sin Lote) --</option>';
+            lotes.forEach(l => {
+                opciones += `<option value="${l.id}">${l.id} (${l.fruta} - ${l.estado})</option>`;
+            });
+            
+            select1.innerHTML = opciones;
+            select2.innerHTML = opciones;
+
+            // Recupera persistencia visual al recargar la página
+            let asignado1 = localStorage.getItem('camara1_lote') || '';
+            let asignado2 = localStorage.getItem('camara2_lote') || '';
+            
+            if(asignado1) { select1.value = asignado1; renderizarDatosCamara(1, asignado1); }
+            if(asignado2) { select2.value = asignado2; renderizarDatosCamara(2, asignado2); }
+        }
+
+        function cambiarLoteCamara(numCamara) {
+            let idLote = document.getElementById(`select-camara${numCamara}`).value;
+            localStorage.setItem(`camara${numCamara}_lote`, idLote);
+            renderizarDatosCamara(numCamara, idLote);
+        }
+
+        function renderizarDatosCamara(numCamara, idLote) {
+            let lotes = JSON.parse(localStorage.getItem('lotes')) || [];
+            let lote = lotes.find(l => l.id === idLote);
+            
+            let frutaTxt = document.getElementById(`fruta-c${numCamara}`);
+            let estadoTxt = document.getElementById(`estado-c${numCamara}`);
+            let calidadTxt = document.getElementById(`calidad-c${numCamara}`);
+            let cantidadTxt = document.getElementById(`cantidad-c${numCamara}`);
+            let estadiaTxt = document.getElementById(`estadia-c${numCamara}`);
+
+            if(lote) {
+                let emoji = lote.fruta === 'Cerezas' ? '🍒' : lote.fruta === 'Arándanos' ? '🫐' : '🍇';
+                frutaTxt.innerText = `${lote.fruta} ${emoji}`;
+                estadoTxt.innerText = lote.estado;
+                estadoTxt.className = `badge ${lote.estado === 'Empaquetado' ? 'bg-success' : 'bg-warning text-dark'}`;
+                
+                // Validación para renderizado dinámico según el tipo de datos del lote
+                if (lote.fraccionamiento) {
+                    calidadTxt.innerHTML = `<span class="badge bg-info text-dark">Mixta (Segmentada)</span>`;
+                    cantidadTxt.innerHTML = `
+                        <small class="text-success fw-bold">⭐ Premium:</small> ${lote.fraccionamiento.premium.cajas} cajas (${lote.fraccionamiento.premium.totalKg.toLocaleString('es-CL')} kg)<br>
+                        <small class="text-warning fw-bold">📦 Estándar:</small> ${lote.fraccionamiento.estandar.cajas} cajas (${lote.fraccionamiento.estandar.totalKg.toLocaleString('es-CL')} kg)
+                    `;
+                } else {
+                    // Soporte de compatibilidad para datos antiguos (Legacy)
+                    calidadTxt.innerText = lote.calibres ? "Exportación CAT 1" : "Granel Comercial";
+                    cantidadTxt.innerText = lote.cajas ? `${lote.cajas} Cajas` : `${lote.peso} kg Iniciales`;
+                }
+                estadiaTxt.innerText = "03 hrs 45 min";
+            } else {
+                frutaTxt.innerText = '-';
+                estadoTxt.innerText = '-';
+                estadoTxt.className = 'badge bg-secondary';
+                calidadTxt.innerText = '-';
+                cantidadTxt.innerText = '-';
+                estadiaTxt.innerText = '-';
+            }
+        }
+
+        setInterval(() => {
+            let temp1 = (Math.random() * (14.9 - 10.1) + 10.1).toFixed(1);
+            let temp2 = (Math.random() * (14.9 - 10.1) + 10.1).toFixed(1);
+            let hum1 = Math.floor(Math.random() * (95 - 90) + 90);
+            let hum2 = Math.floor(Math.random() * (93 - 87) + 87);
+
+            let t1El = document.getElementById('temp-camara1');
+            let t2El = document.getElementById('temp-camara2');
+            let h1El = document.getElementById('hum-camara1');
+            let h2El = document.getElementById('hum-camara2');
+
+            if(t1El) t1El.innerText = temp1 + " °C";
+            if(t2El) t2El.innerText = temp2 + " °C";
+            if(h1El) h1El.innerText = hum1 + " %";
+            if(h2El) h2El.innerText = hum2 + " %";
+        }, 3000);
+
+        inicializarCamaras();
+    </script>
+</body>
+</html>

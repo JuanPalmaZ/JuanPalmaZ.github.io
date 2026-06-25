@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>[SKETCH ALPHA] - Sistema Control Packing</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background: #fafafa;
+            color: #333;
+            padding: 20px;
+        }
+
+        .wireframe-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            border: 3px dashed #666;
+            padding: 20px;
+            background: #fff;
+        }
+
+        header {
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .block {
+            border: 2px solid #333;
+            padding: 15px;
+            background: #f9f9f9;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .block::after {
+            content: "WIREFRAME MOCKUP";
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            font-size: 10px;
+            color: #999;
+            border: 1px solid #ccc;
+            padding: 2px;
+        }
+
+        .badge-req {
+            background: #333;
+            color: #fff;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        table,
+        th,
+        td {
+            border: 1px solid #333;
+            border-collapse: collapse;
+            padding: 5px;
+            text-align: left;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-mock {
+            background: #fff;
+            border: 2px solid #333;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-mock:hover {
+            background: #eee;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="wireframe-container">
+        <header>
+            <div>
+                <h2>[BOCETO ALFA] Software de Gestión - Planta Packing</h2>
+                <p>Navegación simulada global (Estructura inicial de bloques funcionales)</p>
+            </div>
+            <div><strong>PERFIL: MOCK_USER</strong></div>
+        </header>
+
+        <div class="grid">
+            <div class="block">
+                <h3>Módulo Recepción e Inventario <span class="badge-req">RF-01 / RF-06</span></h3>
+                <label>Simular Lectura QR/RFID (Input):</label><br>
+                <input type="text" placeholder="[Escanee Código Aquí]" style="width:80%; padding:5px;"><br><br>
+
+                <form onsubmit="return false;">
+                    <input type="text" placeholder="ID Lote (Auto)" disabled><br><br>
+                    <input type="text" placeholder="Nombre Agricultor"><br><br>
+                    <select>
+                        <option>Seleccione Fruta</option>
+                    </select><br><br>
+                    <input type="number" placeholder="Peso Inicial (kg)"><br><br>
+                    <button class="btn-mock">[+] Registrar Entrada</button>
+                </form>
+            </div>
+
+            <div class="block">
+                <h3>Clasificación y Reglas IoT <span class="badge-req">RF-02 / RF-04 / RF-07 / RF-09</span></h3>
+                <button class="btn-mock" style="width: 100%;">[EJECUTAR SIMULACIÓN DE CLASIFICACIÓN ÓPTICA]</button>
+
+                <p><strong>Visualización Calibres (Operario):</strong></p>
+                <ul>
+                    <li>Grande (XL): --%</li>
+                    <li>Mediano (L): --%</li>
+                    <li>Pequeño (M): --%</li>
+                </ul>
+
+                <hr>
+                <h4>Control de Empaque (Validación Máxima 5kg):</h4>
+                Cajas: <input type="number" style="width:50px;"> |
+                Peso: <input type="number" style="width:60px;"> kg
+                <button class="btn-mock">Validar Caja</button>
+            </div>
+        </div>
+
+        <div class="grid">
+<div class="block">
+    <h3>Telemetría Cámaras de Frío <span class="badge-req">RF-05</span></h3>
+    <p>Rango requerido: 10°C a 15°C</p>
+    <div style="display:flex; gap:20px;">
+
+        <div style="border:1px dashed #333; padding:10px; width:50%;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>Cámara 1:</strong> <span id="c1-temp" style="font-size:20px;">12.4 °C</span>
+            </div>
+            
+            <div style="margin: 5px 0;">
+                <select id="select-camara1" onchange="actualizarCamaraData(1)" style="width:100%; font-family:inherit; font-size:11px;">
+                    <option value="">-- Seleccionar Lote --</option>
+                </select>
+            </div>
+
+            <table style="font-size: 11px; margin-top: 10px; width: 100%;">
+                <tr>
+                    <td><strong>Fruta:</strong></td>
+                    <td id="c1-fruta">Cerezas</td>
+                </tr>
+                <tr>
+                    <td><strong>Calidad:</strong></td>
+                    <td id="c1-calidad">Exportación CAT 1</td>
+                </tr>
+                <tr>
+                    <td><strong>Cantidad:</strong></td>
+                    <td id="c1-cantidad">1,500 kg</td>
+                </tr>
+            </table>
+        </div>
+
+        <div style="border:1px dashed #333; padding:10px; width:50%;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>Cámara 2:</strong> <span id="c2-temp" style="font-size:20px;">13.1 °C</span>
+            </div>
+            
+            <div style="margin: 5px 0;">
+                <select id="select-camara2" onchange="actualizarCamaraData(2)" style="width:100%; font-family:inherit; font-size:11px;">
+                    <option value="">-- Seleccionar Lote --</option>
+                </select>
+            </div>
+
+            <table style="font-size: 11px; margin-top: 10px; width: 100%;">
+                <tr>
+                    <td><strong>Fruta:</strong></td>
+                    <td id="c2-fruta">Arándanos</td>
+                </tr>
+                <tr>
+                    <td><strong>Calidad:</strong></td>
+                    <td id="c2-calidad">Comercial</td>
+                </tr>
+                <tr>
+                    <td><strong>Cantidad:</strong></td>
+                    <td id="c2-cantidad">850 kg</td>
+                </tr>
+            </table>
+        </div>
+
+    </div>
+</div>
+            <div class="block">
+                <h3>Dashboard de Trazabilidad e Interoperabilidad <span class="badge-req">RF-03 / RF-08 / RF-10</span>
+                </h3>
+                <p><strong>Admin View:</strong> Total Kg Día: <span style="text-decoration: underline;">0 kg</span></p>
+                <hr>
+                <label>Buscar Lote Trazabilidad:</label>
+                <input type="text" placeholder="Buscar ID..."> <button class="btn-mock">Buscar</button>
+                <br><br>
+                <button class="btn-mock" style="width:100%;">[⚡ SINCRONIZAR CON EXPORTADORAS (API MOCK)]</button>
+            </div>
+        </div>
+
+        <div class="block" style="margin-bottom:0;">
+            <h3>Tabla de Inventario Base (Log de Datos Simulados)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID Lote</th>
+                        <th>Productor</th>
+                        <th>Fruta</th>
+                        <th>Peso Inicial</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>[MOCK-01]</td>
+                        <td>Ejemplo Agrícola</td>
+                        <td>Cerezas</td>
+                        <td>1500 kg</td>
+                        <td>Espera</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    </div>
+
+</body>
+
+</html>

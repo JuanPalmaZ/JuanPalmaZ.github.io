@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Pagos y Liquidaciones</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">🟢 Packing Control</a>
+            <div class="navbar-nav me-auto">
+                <a class="nav-link" href="recepcion.html">Recepción</a>
+                <a class="nav-link" href="clasificacion_packing.html">Clasificación e IoT</a>
+                <a class="nav-link" href="camaras_frio.html">Cámaras de Frío</a>
+                <a class="nav-link" href="dashboard.html">Dashboard / Trazabilidad</a>
+                <a class="nav-link active" href="pagos.html">Liquidación de Pagos</a>
+            </div>
+            <span class="navbar-text text-warning me-3">Perfil: <strong id="current-role"></strong></span>
+            <a href="index.html" class="btn btn-danger btn-sm">Salir</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card bg-success text-white p-4 shadow-sm">
+                    <h4>RF-11: Módulo de Liquidación a Productores</h4>
+                    <p class="mb-0">Cálculo de pagos automáticos basados en <strong>Tipo de Fruta</strong>, <strong>Kilos Premium (Exportación)</strong> y <strong>Peso Total Recibido</strong>.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-5 mb-4">
+                <div class="card shadow-sm p-4 border-primary">
+                    <h4 class="text-primary mb-3">Buscar Lote para Pago</h4>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Seleccionar Lote Ingresado</label>
+                        <select id="select-lote-pago" class="form-select" onchange="generarLiquidacion()"></select>
+                    </div>
+
+                    <hr>
+                    <h5 class="text-secondary">Valores de Mercado Referenciales</h5>
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
+                            Cerezas 🍒 <span>$2.500 / kg</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
+                            Arándanos 🫐 <span>$3.000 / kg</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
+                            Uva de Mesa 🍇 <span>$1.200 / kg</span>
+                        </li>
+                    </ul>
+                    <div class="alert alert-info mt-3 small py-2">
+                        <strong>Bono Calidad IoT:</strong> La proporción del lote que logra clasificarse como <strong>Premium/Exportación</strong> recibe un <strong>+25%</strong> de bonificación sobre su peso. La fruta de mercado interno se paga a precio base.
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-7">
+                <div class="card shadow-sm p-4 border-success">
+                    <h4>Documento de Liquidación</h4>
+                    
+                    <div id="mensaje-vacio" class="text-center text-muted my-5">
+                        <p>Selecciona un lote para previsualizar el cálculo de pago fraccionado.</p>
+                    </div>
+
+                    <div id="recibo-pago" class="d-none mt-3">
+                        <div class="border rounded p-4 bg-white shadow-sm">
+                            <div class="d-flex justify-content-between border-bottom pb-2 mb-3">
+                                <h5>Agrícola: <span id="liq-agricultor" class="text-primary"></span></h5>
+                                <span class="badge bg-dark fs-6" id="liq-id"></span>
+                            </div>
+                            
+                            <table class="table table-borderless table-sm mb-2">
+                                <tbody>
+                                    <tr>
+                                        <td class="text-muted">Tipo de Fruta:</td>
+                                        <td class="fw-bold text-end" id="liq-tipo"></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Peso Total Recibido:</td>
+                                        <td class="fw-bold text-end"><span id="liq-peso"></span> kg</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            
+                            <div class="alert alert-secondary p-2 mb-4 small">
+                                <strong>Desglose de Calidad Post-Empaque:</strong><br>
+                                • <span class="text-success">Premium:</span> <span id="liq-kg-premium">0</span> kg<br>
+                                • <span class="text-secondary">Estándar/Granel:</span> <span id="liq-kg-estandar">0</span> kg
+                            </div>
+
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Concepto</th>
+                                        <th class="text-end">Monto</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Valor Base por Tipo (<span id="liq-precio-base"></span> x kg total)</td>
+                                        <td class="text-end text-success" id="liq-subtotal"></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Bono Premium 25% (Aplica solo a <span id="liq-base-bono">0</span> kg)</td>
+                                        <td class="text-end text-primary" id="liq-bono"></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-success fw-bold fs-5">
+                                        <td>TOTAL A PAGAR:</td>
+                                        <td class="text-end text-dark" id="liq-total"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+
+                            <button class="btn btn-success w-100 fw-bold mt-2" onclick="emitirPago()">💸 Emitir Pago y Archivar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Precios base por kilogramo según tipo
+        const preciosMercado = {
+            "Cerezas": 2500,
+            "Arándanos": 3000,
+            "Uva de Mesa": 1200
+        };
+
+        // Mostrar perfil actual
+        document.getElementById('current-role').innerText = localStorage.getItem('perfilUsuario') || 'No definido';
+
+        function cargarLotesParaPago() {
+            let lotes = JSON.parse(localStorage.getItem('lotes')) || [];
+            let select = document.getElementById('select-lote-pago');
+            select.innerHTML = '<option value="">-- Seleccione un Lote --</option>';
+            
+            lotes.forEach(l => {
+                let statusIcon = l.estado === 'Empaquetado' ? '🌟' : '⏳';
+                select.innerHTML += `<option value="${l.id}">${statusIcon} ${l.id} - ${l.agricultor} (${l.fruta})</option>`;
+            });
+        }
+
+        function generarLiquidacion() {
+            let id = document.getElementById('select-lote-pago').value;
+            let recibo = document.getElementById('recibo-pago');
+            let vacio = document.getElementById('mensaje-vacio');
+
+            if (!id) {
+                recibo.classList.add('d-none');
+                vacio.classList.remove('d-none');
+                return;
+            }
+
+            let lotes = JSON.parse(localStorage.getItem('lotes')) || [];
+            let lote = lotes.find(l => l.id === id);
+
+            if (lote) {
+                vacio.classList.add('d-none');
+                recibo.classList.remove('d-none');
+
+                let precioBase = preciosMercado[lote.fruta];
+                let kgTotalRecibido = lote.peso;
+                let kgPremium = 0;
+                let kgEstandar = kgTotalRecibido; // Por defecto todo es estándar hasta que se empaquete
+
+                // Si el lote tiene la nueva estructura de fraccionamiento
+                if (lote.fraccionamiento) {
+                    kgPremium = lote.fraccionamiento.premium.totalKg;
+                    // El estándar se asume como el resto del lote inicial para cuadrar pagos
+                    kgEstandar = kgTotalRecibido - kgPremium; 
+                    if (kgEstandar < 0) kgEstandar = 0;
+                } else if (lote.estado === 'Empaquetado') {
+                    // Soporte legacy por si tienes lotes empacados con la versión anterior
+                    kgPremium = kgTotalRecibido;
+                    kgEstandar = 0;
+                }
+
+                let subtotalBase = kgTotalRecibido * precioBase;
+                let bonoPremium = (kgPremium * precioBase) * 0.25; 
+                let total = subtotalBase + bonoPremium;
+
+                // Actualizar interfaz
+                document.getElementById('liq-id').innerText = lote.id;
+                document.getElementById('liq-agricultor').innerText = lote.agricultor;
+                document.getElementById('liq-tipo').innerText = lote.fruta;
+                document.getElementById('liq-peso').innerText = kgTotalRecibido.toLocaleString('es-CL');
+                
+                document.getElementById('liq-kg-premium').innerText = kgPremium.toLocaleString('es-CL');
+                document.getElementById('liq-kg-estandar').innerText = kgEstandar.toLocaleString('es-CL');
+
+                // Llenar valores económicos
+                document.getElementById('liq-precio-base').innerText = "$" + precioBase.toLocaleString('es-CL');
+                document.getElementById('liq-base-bono').innerText = kgPremium.toLocaleString('es-CL');
+                document.getElementById('liq-subtotal').innerText = "$" + subtotalBase.toLocaleString('es-CL');
+                document.getElementById('liq-bono').innerText = "$" + bonoPremium.toLocaleString('es-CL');
+                document.getElementById('liq-total').innerText = "$" + total.toLocaleString('es-CL');
+            }
+        }
+
+        function emitirPago() {
+            let id = document.getElementById('select-lote-pago').value;
+            alert(`✅ Pago emitido correctamente a la cuenta del agricultor por el lote ${id}. \nEl comprobante ha sido guardado en el ERP.`);
+            document.getElementById('select-lote-pago').value = "";
+            generarLiquidacion();
+        }
+
+        cargarLotesParaPago();
+    </script>
+</body>
+</html>

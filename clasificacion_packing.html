@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Proceso de Packing & IoT</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">🟢 Packing Control</a>
+            <div class="navbar-nav me-auto">
+                <a class="nav-link" href="recepcion.html">Recepción</a>
+                <a class="nav-link active" href="clasificacion_packing.html">Clasificación e IoT</a>
+                <a class="nav-link" href="camaras_frio.html">Cámaras de Frío</a>
+                <a class="nav-link" href="dashboard.html">Dashboard / Trazabilidad</a>
+                <a class="nav-link" href="pagos.html">Liquidación de Pagos</a>
+            </div>
+            <span class="navbar-text text-warning me-3">Perfil: <strong id="current-role"></strong></span>
+            <a href="index.html" class="btn btn-danger btn-sm">Salir</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm p-4 border-primary">
+                    <h4 class="text-primary">RF-04: Integración Sensores IoT</h4>
+                    <p class="text-muted">Selecciona un lote en espera para activar la clasificación automática por visión artificial.</p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Seleccionar Lote Disponible</label>
+                        <select id="select-lote" class="form-select" onchange="cargarDetalleLote()"></select>
+                    </div>
+
+                    <div id="info-lote" class="mb-3 alert alert-secondary d-none">
+                        <strong>Fruta detectada:</strong> <span id="txt-fruta"></span> | <strong>Peso Total Recibido:</strong> <span id="txt-peso"></span> kg
+                    </div>
+
+                    <button onclick="simularSensoresIoT()" class="btn btn-primary w-100 py-2">⚡ Ejecutar Clasificación Automatizada IoT</button>
+                </div>
+
+                <div class="card shadow-sm p-4 mt-4 border-danger">
+                    <h4 class="text-danger">RF-07: Empaquetado y Control de Reglas</h4>
+                    <form id="form-empaque">
+                        
+                        <h6 class="text-success border-bottom pb-2 mt-2">📦 Calidad Premium (Exportación)</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label small">Cajas Producidas</label>
+                                <input type="number" id="cajas_premium" class="form-control" value="0" min="0" required>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label small">Peso por Caja (kg)</label>
+                                <input type="number" step="0.1" id="peso_caja_premium" class="form-control" value="0" min="0" required>
+                            </div>
+                        </div>
+                        <div class="alert alert-warning py-1 mb-4"><small>⚠️ Regla de Negocio: Máximo 5 kg por caja Premium.</small></div>
+
+                        <h6 class="text-secondary border-bottom pb-2">📦 Calidad Estándar (Mercado Interno)</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label small">Cajas Producidas</label>
+                                <input type="number" id="cajas_estandar" class="form-control" value="0" min="0" required>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label small">Peso por Caja (kg)</label>
+                                <input type="number" step="0.1" id="peso_caja_estandar" class="form-control" value="0" min="0" required>
+                            </div>
+                        </div>
+                        <div class="alert alert-info py-1 mb-4"><small>ℹ️ Sin límite de peso (Sugerido: Cajas de 10 kg para Nacional).</small></div>
+
+                        <button type="button" onclick="validarYEmpaquetar()" class="btn btn-danger w-100 fw-bold">Cerrar Lote y Validar Pesos</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card shadow-sm p-4 border-warning">
+                    <h4 class="text-warning text-dark">RF-09: Panel de Calibres (Perfil Operario)</h4>
+                    <p class="text-muted">Resultados devueltos en tiempo real por las cámaras de descarte y calibración:</p>
+                    
+                    <div class="row text-center">
+                        <div class="col-4 bg-info text-white p-3 border">
+                            <h5>Grande (XL)</h5>
+                            <h2 id="calibre-xl">0%</h2>
+                        </div>
+                        <div class="col-4 bg-success text-white p-3 border">
+                            <h5>Mediano (L)</h5>
+                            <h2 id="calibre-l">0%</h2>
+                        </div>
+                        <div class="col-4 bg-secondary text-white p-3 border">
+                            <h5>Pequeño (M)</h5>
+                            <h2 id="calibre-m">0%</h2>
+                        </div>
+                    </div>
+                    <div class="mt-3 p-3 bg-light rounded border">
+                        <h6>Color Promedio Detectado: <span id="iot-color" class="badge bg-dark">-</span></h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('current-role').innerText = localStorage.getItem('perfilUsuario') || 'No definido';
+
+        function cargarLotesSelect() {
+            let lotes = JSON.parse(localStorage.getItem('lotes')) || [];
+            let select = document.getElementById('select-lote');
+            select.innerHTML = '<option value="">-- Seleccionar Lote --</option>';
+            lotes.filter(l => l.estado === 'En Espera').forEach(l => {
+                select.innerHTML += `<option value="${l.id}">${l.id} (${l.fruta})</option>`;
+            });
+        }
+
+        function cargarDetalleLote() {
+            let id = document.getElementById('select-lote').value;
+            let infoLote = document.getElementById('info-lote');
+            
+            if(!id) {
+                infoLote.classList.add('d-none');
+                return;
+            }
+            let lotes = JSON.parse(localStorage.getItem('lotes')) || [];
+            let lote = lotes.find(l => l.id === id);
+            
+            infoLote.classList.remove('d-none', 'alert-success');
+            infoLote.classList.add('alert-secondary');
+            infoLote.innerHTML = `<strong>Fruta detectada:</strong> ${lote.fruta} | <strong>Peso Total Recibido:</strong> <span id="txt-peso">${lote.peso}</span> kg`;
+            
+            // Limpiar datos previos si se cambia de lote
+            document.getElementById('calibre-xl').innerText = "0%";
+            document.getElementById('calibre-l').innerText = "0%";
+            document.getElementById('calibre-m').innerText = "0%";
+            document.getElementById('iot-color').innerText = "-";
+            document.getElementById('form-empaque').reset();
+        }
+
+        function simularSensoresIoT() {
+            let id = document.getElementById('select-lote').value;
+            if(!id) return alert("Por favor selecciona un lote.");
+
+            let lotes = JSON.parse(localStorage.getItem('lotes')) || [];
+            let lote = lotes.find(l => l.id === id);
+            let pesoTotal = lote.peso;
+
+            // Simulamos que XL (45%) y L (35%) suman 80% para calidad Premium. M (20%) se va a Estándar.
+            let pesoPremium = pesoTotal * 0.80;
+            let pesoEstandar = pesoTotal * 0.20;
+
+            document.getElementById('calibre-xl').innerText = "45%";
+            document.getElementById('calibre-l').innerText = "35%";
+            document.getElementById('calibre-m').innerText = "20%";
+            document.getElementById('iot-color').innerText = "Rojo Óptimo (Maduro)";
+
+            // Actualizar la caja de información con la proyección de datos
+            let infoLote = document.getElementById('info-lote');
+            infoLote.classList.remove('alert-secondary');
+            infoLote.classList.add('alert-success');
+            infoLote.innerHTML = `
+                <strong>Fruta:</strong> ${lote.fruta} | <strong>Peso Recepcionado:</strong> ${pesoTotal} kg <br>
+                <hr class="my-2">
+                <strong>📊 Proyección IoT:</strong> 
+                <span class="text-success fw-bold">${pesoPremium.toFixed(1)} kg Premium</span> | 
+                <span class="text-dark fw-bold">${pesoEstandar.toFixed(1)} kg Estándar</span>
+            `;
+
+            // Autocompletar el formulario (asumiendo cajas Premium de 5kg y Estándar de 10kg)
+            document.getElementById('cajas_premium').value = Math.floor(pesoPremium / 5);
+            document.getElementById('peso_caja_premium').value = 5.0;
+
+            document.getElementById('cajas_estandar').value = Math.floor(pesoEstandar / 10);
+            document.getElementById('peso_caja_estandar').value = 10.0;
+            
+            alert("Sensores IoT vinculados. El sistema ha proyectado los pesos por calidad y pre-llenado el formulario de empaque basándose en la calibración.");
+        }
+
+        function validarYEmpaquetar() {
+            let id = document.getElementById('select-lote').value;
+            let cajasPremium = parseInt(document.getElementById('cajas_premium').value) || 0;
+            let pesoCajaPremium = parseFloat(document.getElementById('peso_caja_premium').value) || 0;
+            let cajasEstandar = parseInt(document.getElementById('cajas_estandar').value) || 0;
+            let pesoCajaEstandar = parseFloat(document.getElementById('peso_caja_estandar').value) || 0;
+
+            if(!id) return alert("Seleccione un lote.");
+
+            if (cajasPremium > 0 && pesoCajaPremium > 5.0) {
+                alert("❌ ERROR DE VALIDACIÓN: El peso máximo permitido por caja PREMIUM para exportación es de 5 kg. Revise la calibración.");
+                return;
+            }
+
+            if (cajasPremium === 0 && cajasEstandar === 0) {
+                alert("⚠️ Debe ingresar al menos una caja para procesar el lote.");
+                return;
+            }
+
+            let lotes = JSON.parse(localStorage.getItem('lotes')) || [];
+            let index = lotes.findIndex(l => l.id === id);
+            
+            if(index !== -1) {
+                let pesoTotalEmpacado = (cajasPremium * pesoCajaPremium) + (cajasEstandar * pesoCajaEstandar);
+                
+                if(pesoTotalEmpacado > lotes[index].peso) {
+                    if(!confirm(`⚠️ ADVERTENCIA: El peso total a empacar (${pesoTotalEmpacado.toFixed(1)} kg) supera el peso inicial recibido (${lotes[index].peso} kg). ¿Desea forzar el empaque de todos modos?`)) {
+                        return;
+                    }
+                }
+
+                lotes[index].estado = 'Empaquetado';
+                lotes[index].cajas = cajasPremium + cajasEstandar; 
+                lotes[index].pesoCaja = cajasPremium > 0 ? pesoCajaPremium : pesoCajaEstandar;
+                
+                lotes[index].fraccionamiento = {
+                    premium: { cajas: cajasPremium, peso: pesoCajaPremium, totalKg: cajasPremium * pesoCajaPremium },
+                    estandar: { cajas: cajasEstandar, peso: pesoCajaEstandar, totalKg: cajasEstandar * pesoCajaEstandar }
+                };
+                
+                lotes[index].calibres = "XL: 45%, L: 35%, M: 20%";
+
+                localStorage.setItem('lotes', JSON.stringify(lotes));
+                alert("📦 Lote empaquetado y fraccionado con éxito. Ya disponible en Cámaras de Frío.");
+                
+                document.getElementById('form-empaque').reset();
+                document.getElementById('info-lote').classList.add('d-none');
+                document.getElementById('calibre-xl').innerText = "0%";
+                document.getElementById('calibre-l').innerText = "0%";
+                document.getElementById('calibre-m').innerText = "0%";
+                document.getElementById('iot-color').innerText = "-";
+                
+                cargarLotesSelect();
+            }
+        }
+
+        cargarLotesSelect();
+    </script>
+</body>
+</html>
